@@ -1,0 +1,43 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$vendorAutoload = __DIR__ . '/../vendor/autoload.php';
+
+if (is_file($vendorAutoload)) {
+    require $vendorAutoload;
+}
+
+require __DIR__ . '/../autoload.php';
+
+use HyperstackClient\Application;
+use HyperstackClient\Command\CreateVirtualMachineCommand;
+use HyperstackClient\Command\DeleteVirtualMachineCommand;
+use HyperstackClient\Command\HelpCommand;
+use HyperstackClient\Command\ListFlavorsCommand;
+use HyperstackClient\Command\ListVirtualMachinesCommand;
+use HyperstackClient\Config\Environment;
+use HyperstackClient\Console\ArgvInput;
+use HyperstackClient\Console\Output;
+use HyperstackClient\Http\CurlHttpClient;
+use HyperstackClient\Hyperstack\HyperstackClient;
+
+$input = new ArgvInput($_SERVER['argv']);
+$output = new Output();
+$environment = Environment::fromGlobals($_ENV, $_SERVER);
+$httpClient = new CurlHttpClient();
+$hyperstackClient = new HyperstackClient($httpClient, $environment);
+
+$application = new Application(
+    [
+        new HelpCommand(),
+        new ListVirtualMachinesCommand($hyperstackClient),
+        new CreateVirtualMachineCommand($hyperstackClient),
+        new DeleteVirtualMachineCommand($hyperstackClient),
+        new ListFlavorsCommand($hyperstackClient),
+    ],
+    'Hyperstack CLI Client',
+);
+
+exit($application->run($input, $output));
